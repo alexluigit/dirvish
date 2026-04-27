@@ -326,7 +326,7 @@ opening and customized handling of specific file types."
 ;;;; Internal variables
 
 (defvar dirvish--scopes
-  '(:frame selected-frame :tab tab-bar--current-tab-index :persp persp-curr))
+  '(:frame selected-frame :tab tab-bar--current-tab-index))
 (defvar dirvish--libraries
   '((dirvish-vc       vc-state git-msg vc-diff vc-blame vc-log vc-info)
     (dirvish-icons    all-the-icons nerd-icons vscode-icon)
@@ -515,13 +515,12 @@ ARGS is a list of keyword arguments for `dirvish' struct."
   (setq key (or key 'type) val (or val 'default))
   (cl-loop for dv being the hash-values of dirvish--sessions
            for b = (cdr (dv-index dv))
-           with (fr tab psp) = (cl-loop for (_ v) on dirvish--scopes by 'cddr
+           with (fr tab) = (cl-loop for (_ v) on dirvish--scopes by 'cddr
                                         collect (and (functionp v) (funcall v)))
            if (or (null b) ; newly created session
                   (and (buffer-live-p b)
                        (eq (with-current-buffer b (dirvish-prop :tab)) tab)
-                       (eq (with-current-buffer b (dirvish-prop :frame)) fr)
-                       (eq (with-current-buffer b (dirvish-prop :persp)) psp)))
+                       (eq (with-current-buffer b (dirvish-prop :frame)) fr)))
            if (let ((res (funcall (intern (format "dv-%s" key)) dv)))
                 (cond ((eq val 'any) res)
                       ((eq key 'roots) (memq val (mapcar #'cdr res)))
