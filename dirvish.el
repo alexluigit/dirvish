@@ -454,7 +454,7 @@ When NOTE is non-nil, append it the next line."
 (defun dirvish--make-proc (form sentinel buffer-or-name &rest puts)
   "Make process for shell or batch FORM in BUFFER-OR-NAME.
 Set process's SENTINEL and PUTS accordingly."
-  (let* ((buf (or buffer-or-name (make-temp-name "*dirvish-batch*")))
+  (let* ((buf (or buffer-or-name (make-temp-name " *dirvish-batch*")))
          (print-length nil) (print-level nil)
          (cmd (if (stringp (car form)) form
                 (list dirvish-emacs-bin
