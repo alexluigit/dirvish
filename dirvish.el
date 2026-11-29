@@ -1547,7 +1547,8 @@ are killed and the Dired buffer(s) in the selected window are buried."
   (interactive)
   (when-let* ((dv (dirvish-curr)) (ct 0) (max-c (length (dv-roots dv))))
     (dirvish--clear-session dv t)
-    (while (and (dirvish-curr) (<= ct max-c)) (cl-incf ct) (quit-window))))
+    (while (and (eq (dirvish-curr) dv) (<= ct max-c))
+      (cl-incf ct) (quit-window))))
 
 ;;;###autoload
 (define-minor-mode dirvish-override-dired-mode
