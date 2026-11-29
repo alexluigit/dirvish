@@ -1135,6 +1135,16 @@ a redisplay feedback loop when dirvish is open in multiple frames."
     (when-let* ((dv (dirvish-curr))) (setf (dv-root-window dv) window))
     (dirvish--redisplay)))
 
+(defun dirvish-winsel-change-h (window)
+  "Render attributes in WINDOW once it is deselected.
+`dirvish-pre-redisplay-h' acts only on the selected window, so a window
+left for a non-Dirvish one would keep the `dirvish-hl-line' face.  The
+window that started the active minibuffer keeps it."
+  (unless (or (eq window (selected-window))
+              (eq window (minibuffer-selected-window))
+              (derived-mode-p 'wdired-mode))
+    (dirvish--render-attrs window)))
+
 (defun dirvish-post-command-h ()
   "Reset cursor shape and position and update preview."
   (cond ((not (dirvish--apply-hiding-p dirvish-hide-cursor)))
@@ -1182,6 +1192,7 @@ a redisplay feedback loop when dirvish is open in multiple frames."
               truncate-lines t dired-hide-details-hide-symlink-targets nil)
   (add-hook 'pre-redisplay-functions #'dirvish-pre-redisplay-h nil t)
   (add-hook 'window-buffer-change-functions #'dirvish-winbuf-change-h nil t)
+  (add-hook 'window-selection-change-functions #'dirvish-winsel-change-h nil t)
   (add-hook 'post-command-hook #'dirvish-post-command-h nil t)
   (add-hook 'kill-buffer-hook #'dirvish-kill-buffer-h nil t))
 
