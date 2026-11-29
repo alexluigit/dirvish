@@ -413,7 +413,8 @@ current layout defined in `dirvish-layout-recipes'."
    (lambda () (dirvish--format-menu-heading
           "Dirvish main menu"
           "NOTICE: these commands require relevant Dirvish extensions")
-     (declare-function dirvish-narrow "dirvish-narrow"))
+     (declare-function dirvish-narrow "dirvish-narrow")
+     (declare-function dirvish-fd "dirvish-fd"))
    "" "Actions & Essential commands"
    ("u" "User interface setup"   dirvish-setup-menu)
    ("c" "Dired cheatsheet"       dirvish-dired-cheatsheet)
