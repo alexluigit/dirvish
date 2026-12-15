@@ -482,7 +482,7 @@ Set process's SENTINEL and PUTS accordingly."
   (mode-line ()                       :documentation "is the `mode-line-format' used by DV.")
   (header-line ()                     :documentation "is the `header-line-format' used by DV.")
   (preview-dispatchers ()             :documentation "is the working preview methods of DV.")
-  (preview-hash (dirvish--ht)         :documentation "is a hash-table to record content of preview files.")
+  (preview-hash (dirvish--ht)         :documentation "maps absolute file names to (BUFFER . TEXT) previews.")
   (parent-hash (dirvish--ht)          :documentation "is a hash-table to record content of parent directories.")
   (attributes ()                      :documentation "is the working attributes of DV.")
   (preview-buffers ()                 :documentation "holds all file preview buffers of DV.")
@@ -650,12 +650,12 @@ A dirvish preview dispatcher is a function consumed by
         'dirvish--available-preview-dispatchers (cons ',name ',keywords))
        (defun ,dp-name ,default-arglist (ignore ,@ignore-list) ,@body))))
 
-(defun dirvish--preview-file-maybe-truncate (dv file size)
-  "Return preview buffer of FILE with SIZE in DV."
+(defun dirvish--preview-file-maybe-truncate (dv file size &optional text)
+  "Preview FILE of SIZE bytes in DV, reusing cached TEXT if available."
   (when (>= (length (dv-preview-buffers dv)) dirvish-preview-buffers-max-count)
     (dirvish--kill-buffer (frame-parameter nil 'dv-preview-last)))
   (with-current-buffer (get-buffer-create "*preview-temp*")
-    (let ((text (gethash file (dv-preview-hash dv))) info jka-compr-verbose)
+    (let (info jka-compr-verbose)
       (with-silent-modifications
         (setq buffer-read-only t)
         (if text (insert text)
@@ -667,7 +667,7 @@ A dirvish preview dispatcher is a function consumed by
         (setq buffer-file-name file)
         (goto-char (point-min))
         (rename-buffer (format "PREVIEW :: %s :: %s"
-                               (dv-timestamp dv) (file-name-nondirectory file))))
+                               (dv-timestamp dv) (file-name-nondirectory file)) t))
       (condition-case err
           (eval `(let ,(mapcar (lambda (env) `(,(car env) ,(cdr env)))
                                (remove '(delay-mode-hooks . t)
@@ -680,7 +680,8 @@ A dirvish preview dispatcher is a function consumed by
       (if info (prog1 `(info . ,info) (dirvish--kill-buffer (current-buffer)))
         (set-frame-parameter nil 'dv-preview-last (current-buffer))
         (run-hooks 'dirvish-preview-setup-hook)
-        (unless text (puthash file (buffer-string) (dv-preview-hash dv)))
+        (puthash file (cons (current-buffer) (or text (buffer-string)))
+                 (dv-preview-hash dv))
         `(buffer . ,(current-buffer))))))
 
 (defun dirvish--find-file-temporarily (name)
@@ -720,12 +721,12 @@ A dirvish preview dispatcher is a function consumed by
 
 (dirvish-define-preview fallback (file ext dv)
   "Fallback preview dispatcher for FILE."
-  (let* ((attrs (ignore-errors (file-attributes file)))
-         (size (file-attribute-size attrs)) buf)
-    (cond ((setq buf (get-buffer
-                      (format "PREVIEW :: %s :: %s"
-                              (dv-timestamp dv) (file-name-nondirectory file))))
-           `(buffer . ,buf))
+  (let* ((file (expand-file-name file))
+         (cached (gethash file (dv-preview-hash dv)))
+         (buf (car cached))
+         (attrs (ignore-errors (file-attributes file)))
+         (size (file-attribute-size attrs)))
+    (cond ((buffer-live-p buf) `(buffer . ,buf))
           ((not attrs)
            `(info . ,(format "Can not get attributes of [ %s ]." file)))
           ((not size)
@@ -734,7 +735,7 @@ A dirvish preview dispatcher is a function consumed by
            `(info . ,(format "File [ %s ] is too big for literal preview." file)))
           ((member ext dirvish-binary-exts)
            `(info . "Preview disabled for binary files"))
-          (t (dirvish--preview-file-maybe-truncate dv file size)))))
+          (t (dirvish--preview-file-maybe-truncate dv file size (cdr cached))))))
 
 (cl-defgeneric dirvish-preview-dispatch (recipe dv)
   "Return preview buffer generated according to RECIPE in session DV.")
